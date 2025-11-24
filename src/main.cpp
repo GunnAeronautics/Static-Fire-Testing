@@ -40,7 +40,7 @@ bool parachuteDeployed = false;
 
 // States & triggers
 // VVV (IMPORTANT) set 0 for testing logging data, 1 for arming the rocket
-int flightState = 1;                   // state of the rocket's control
+int flightState = 0;                   // state of the rocket's control
 int flightStateAdvancementTrigger = 0; // counts number of times state switching event occurs
 int flapDeploymentTrigger = 0;         // counts # of times you should deploy flaps
 int numberOfNegatives = 0;
@@ -129,6 +129,9 @@ void dataLogging()
                       String(altitude580, DATAPRECISION) + ',' +                                                                  // alt
                       String(altitudeV580, DATAPRECISION) + ',' +                                                                 // velocity - baro derived
                       String(altitudeAccel, DATAPRECISION) + ',' +                                                                         // global axis
+                      String(xAccel, DATAPRECISION) + ',' +                                                                         // global axis
+                      String(zAccel, DATAPRECISION) + ',' +                                                                         // global axis
+
                       // String(AccY, DATAPRECISION) + ',' +                                                                           // local axis
                       // String(zenith, DATAPRECISION) + ',' +                                                                         // angle from the vertical
                       String(predictApogee(altitude580, altitudeV580, noAirBrakeDragCoef.getData()), DATAPRECISION) + ',' + // apogee prediction
@@ -151,10 +154,12 @@ void setup()
 
   baroSetup();
   Serial.println("Barometric Sensor Setup Complete");
+  Wire.begin(ADXL343_SDA, ADXL343_SCL);
 
   // IMU_BNO055setup();
   // Serial.println("BNO055 Attached");
   adxlSetup();
+  IMU_BNO055setup();
   Serial.println("ADXL343 Attached");
 
   Serial.println("Ground Pressure " + (String)getGroundPressure());
@@ -163,6 +168,7 @@ void setup()
   lastAltitudeBuiltIn = getAltitude();
 
   sdSetup();
+  openOpenSD();
   writeDataHeader();
   closeSD();
   openOpenSD();
@@ -178,7 +184,6 @@ void setup()
 
   delay(1000);
   closeCloseFlap();
-  delay(5000);
 }
 
 void downwardLogic()
@@ -206,6 +211,7 @@ void loop()
   baroDataRead();
   altitudeProcessing(deltaT);
   getADXLData();
+  IMUdata(deltaT);
   altitudeAccel = -yAccel;//positive is upward and no gravity factored
   dragCoefficient = abs(altitudeAccel/pow(altitudeV580,2));
   
@@ -217,10 +223,11 @@ void loop()
   switch (flightState)
   {
   case 0: // happy data printing mode
-    // dataLogging();
-    if (altitude580 > 0.4){
-      closeSD();
-    }
+    dataLogging();
+    // openOpenFlap();
+    // if (altitude580 > 0.4){
+    //   closeSD();
+    // }
     #pragma region 
     // dataLogging();
 
@@ -239,6 +246,10 @@ void loop()
 
     Serial.print("AccelZ: ");
     Serial.print(-9.8-yAccel,DATAPRECISION);
+    Serial.print(", ");
+
+    Serial.print("AccelZTrue: ");
+    Serial.print(zGlobalAccel,DATAPRECISION);
     Serial.print(", ");
 
     Serial.print("BMP580Velo: ");
