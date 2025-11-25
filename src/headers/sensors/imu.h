@@ -21,9 +21,9 @@ extern double yGlobalAccel; // in m/s^2
 extern float heading;        // in radians
 extern float zenith;         // in radians
 
-extern float yaw;
-extern float pitch;
-extern float roll;
+extern float xRotation;
+extern float yRotation;
+extern float zRotation;
 
 extern float bnoW;
 extern float bnoI;

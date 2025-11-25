@@ -115,3 +115,31 @@ Quaternion Quaternion::inverse(){
 Quaternion Quaternion::copy(){
   return Quaternion(this->w, this->i, this->j, this->k);
 }
+
+std::array<float, 3> Quaternion::quaternionToEuler() {
+  
+  float yaw;
+  float pitch;
+  float roll;
+  // Yaw (Z axis)
+
+  float siny_cosp = 2.0f * (w * k + i * j);
+  float cosy_cosp = 1.0f - 2.0f * (j * j + k * k);
+  yaw = atan2f(siny_cosp, cosy_cosp);
+
+  // Pitch (Y axis)
+  float sinp = 2.0f * (w * j - k * i);
+  if (fabsf(sinp) >= 1.0f) {
+    // Use 90 degrees if out of range
+    pitch = copysignf(M_PI / 2.0f, sinp);
+  } else {
+    pitch = asinf(sinp);
+  }
+
+  // Roll (X axis)
+  float sinr_cosp = 2.0f * (w * i + j * k);
+  float cosr_cosp = 1.0f - 2.0f * (i * i + j * j);
+  roll = atan2f(sinr_cosp, cosr_cosp);
+
+  return {roll,pitch,yaw};
+}

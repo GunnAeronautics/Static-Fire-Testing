@@ -23,6 +23,7 @@ class Quaternion {
     void add(Quaternion quart);
     void sub(Quaternion quart);
     float getLength();
+    std::array<float, 3> quaternionToEuler();
     Quaternion inverse();
     Quaternion copy();
 };

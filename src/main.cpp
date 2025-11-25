@@ -48,6 +48,17 @@ int timesTheRocketIsStill = 0;
 float altitudeAccel = 0;
 double dragCoefficient = 0;
 
+
+float error[3] = {0,0,0};
+float porportionalPortion[3] = {0,0,0};
+float integralPortion[3] = {0,0,0};
+float derivativePortion[3] = {0,0,0};
+float servoError[3] = {0,0,0};
+float P = 0.5;
+float integral[3] = {0,0,0};
+float I = 0;
+float D = 0;
+float previousError[3] = {0,0,0};
 KalmanVelocityEstimator kalman(1, 3);
 RollingAverage noAirBrakeDragCoef(100);
 RollingAverage airBrakeDragCoef(100);
@@ -146,6 +157,37 @@ void dataLogging()
                       "\n";
   logData(dataString);
 }
+void i2cScan(){//ai generated unfortunately
+  byte errors, address;
+  int nDevices = 0;
+
+  Serial.println("Scanning...");
+
+  for (address = 1; address < 127; address++) {
+    Wire.beginTransmission(address);
+    errors = Wire.endTransmission();
+
+    if (errors == 0) {
+      Serial.print("I2C device found at address 0x");
+      if (address < 16) Serial.print("0");
+      Serial.print(address, HEX);
+      Serial.println("  !");
+
+      nDevices++;
+    } else if (errors == 4) {
+      Serial.print("Unknown error at address 0x");
+      if (address < 16) Serial.print("0");
+      Serial.println(address, HEX);
+    }
+  }
+
+  if (nDevices == 0) {
+    Serial.println("No I2C devices found\n");
+  } else {
+    Serial.println("Done.\n");
+  }
+  delay(100);
+}
 void setup()
 {
 
@@ -155,7 +197,7 @@ void setup()
   baroSetup();
   Serial.println("Barometric Sensor Setup Complete");
   Wire.begin(ADXL343_SDA, ADXL343_SCL);
-
+  i2cScan();
   // IMU_BNO055setup();
   // Serial.println("BNO055 Attached");
   adxlSetup();
@@ -201,10 +243,9 @@ void downwardLogic()
 }
 float accelVelo = 0;
 float predAlt = 0;
-float error;
 unsigned long lastAirBrakeDeployTime = 0;
 unsigned long lastAirBrakeRetractTime = 0;
-
+int servoPowers[4] = {0,0,0,0};
 void loop()
 {
   timeStuff();
@@ -223,6 +264,10 @@ void loop()
   switch (flightState)
   {
   case 0: // happy data printing mode
+    // moveFlaps(72);//neutral postion
+    // moveFlaps(85);//CCW
+    // moveFlaps(59);//CW
+
     dataLogging();
     // openOpenFlap();
     // if (altitude580 > 0.4){
@@ -230,34 +275,108 @@ void loop()
     // }
     #pragma region 
     // dataLogging();
+    //yRot
+    error[0] = (xRotation*180.0/3.1415926)+90.0;
+    error[1] = yRotation*180.0/3.1415926;
+    error[2] = zRotation*180.0/3.1415926;
+    porportionalPortion[0] = error[0] * P;
+    porportionalPortion[1] = error[1] * P;
+    porportionalPortion[2] = error[2] * P;
 
+    integral[0] += error[0]*deltaT;
+    integral[1] += error[1]*deltaT;
+    integral[2] += error[2]*deltaT;
+
+    integralPortion[0] = error[0] * integral[0] * I / 1000000.0;
+    integralPortion[1] = error[1] * integral[1] * I / 1000000.0;
+    integralPortion[2] = error[2] * integral[2] * I / 1000000.0;
+
+    // if (integralPortion >3){integralPortion = 3;}
+    // if (integralPortion <-3){integralPortion = -3;}
+
+    // derivativePortion = error * (error - previousError)*deltaT/1000000.0;
+    servoError[0] = porportionalPortion[0] + integralPortion[0];
+    servoError[1] = porportionalPortion[1] + integralPortion[1];
+    servoError[2] = porportionalPortion[2] + integralPortion[2];
+
+    if (servoError[0] > 9){servoError[0] = 9;}
+    if (servoError[0] < -9){servoError[0] = -9;}
+    if (servoError[1] > 4){servoError[1] = 4;}
+    if (servoError[1] < -4){servoError[1] = -4;}
+    if (servoError[2] > 9.0){servoError[2] = 9.0;}
+    if (servoError[2] < -9.0){servoError[2] = -9.0;}
+    // moveFlaps(72 + servoError);//neutral postion
+    // previousError[0] = error[0];
+    // previousError[1] = error[1];
+    // previousError[2] = error[2];
+
+    // moveFlaps(0,0,0,0);
+    // servoError[1] = 0;//no YAW CONTROl
+    // servoError[1] = -servoError[1];
+    moveFlaps(-servoError[0]+servoError[1],servoError[2]+servoError[1],servoError[0]+servoError[1],-servoError[2]+servoError[1]);
     Serial.print(">");
-    Serial.print("BMP390: ");
-    Serial.print(altitude390,DATAPRECISION);
+    // Serial.print("BMP390: ");
+    // Serial.print(altitude390,DATAPRECISION);
+    // Serial.print(", ");
+
+    // Serial.print("BMP580: ");
+    // Serial.print(altitude580,DATAPRECISION);
+    // Serial.print(", ");
+
+    // Serial.print("BMP390Velo: ");
+    // Serial.print(altitudeV390,DATAPRECISION);
+    // Serial.print(", ");
+
+    // Serial.print("AccelZ: ");
+    // Serial.print(-9.8-yAccel,DATAPRECISION);
+    // Serial.print(", ");
+
+    // Serial.print("AccelZTrue: ");
+    // Serial.print(zGlobalAccel,DATAPRECISION);
+    // Serial.print(", ");
+
+    Serial.print("xRot: ");
+    Serial.print((xRotation*180.0/3.1415926)+90,DATAPRECISION);
     Serial.print(", ");
 
-    Serial.print("BMP580: ");
-    Serial.print(altitude580,DATAPRECISION);
+    Serial.print("yRot: ");
+    Serial.print(yRotation*180.0/3.1415926,DATAPRECISION);
     Serial.print(", ");
 
-    Serial.print("BMP390Velo: ");
-    Serial.print(altitudeV390,DATAPRECISION);
+    Serial.print("zRot: ");
+    Serial.print(zRotation*180.0/3.1415926,DATAPRECISION);
     Serial.print(", ");
 
-    Serial.print("AccelZ: ");
-    Serial.print(-9.8-yAccel,DATAPRECISION);
+    // Serial.print("P: ");
+    // Serial.print(porportionalPortion,DATAPRECISION);
+    // Serial.print(", ");
+    // Serial.print("I: ");
+    // Serial.print(integralPortion,DATAPRECISION);
+    // Serial.print(", ");
+    // Serial.print("D: ");
+    // Serial.print(derivativePortion,DATAPRECISION);
+    // Serial.print(", ");
+    // Serial.print("PID: ");
+    // Serial.print(servoError,DATAPRECISION);
     Serial.print(", ");
-
-    Serial.print("AccelZTrue: ");
-    Serial.print(zGlobalAccel,DATAPRECISION);
+    Serial.print("servo1: ");
+    Serial.print(servoError[0],DATAPRECISION);
     Serial.print(", ");
+    Serial.print("servo2: ");
+    Serial.print(servoError[1],DATAPRECISION);
+    Serial.print(", ");
+    Serial.print("servo3: ");
+    Serial.print(servoError[2],DATAPRECISION);
+    Serial.print(", ");
+    // Serial.print("servo4: ");
+    // Serial.print(servoError[2],DATAPRECISION);
+    // Serial.print(", ");
+    // Serial.print("BMP580Velo: ");
+    // Serial.print(altitudeV580,DATAPRECISION);
+    // Serial.print(",");
 
-    Serial.print("BMP580Velo: ");
-    Serial.print(altitudeV580,DATAPRECISION);
-    Serial.print(",");
-
-    Serial.print("Accel: ");
-    Serial.print(altitudeAccel,DATAPRECISION);
+    // Serial.print("Accel: ");
+    // Serial.print(altitudeAccel,DATAPRECISION);
     Serial.println();
 
 

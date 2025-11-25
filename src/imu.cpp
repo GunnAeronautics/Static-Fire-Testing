@@ -15,19 +15,20 @@ extern double yGlobalAccel = 0.0; // in m/s^2
 
 // Compile-time or runtime fake IMU support:
 // Define FAKE_IMU in build flags to default to fake mode, or set `fakeimu` at runtime.
-#ifdef FAKE_IMU
-bool fakeimu = true;
-#else
+// #ifdef FAKE_IMU
+// bool fakeimu = true;
+// #ifdef FAKE_IMU
+// bool fakeimu = false;
+// #endif
 bool fakeimu = false;
-#endif
 
 float heading;        // in radians
 float zenith;        // in radians
 
 
-float yaw;
-float pitch;
-float roll;
+float xRotation;
+float yRotation;
+float zRotation;
 
 
 float bnoW;
@@ -36,7 +37,7 @@ float bnoJ;
 float bnoK;
 
 void writeRegister(uint8_t reg, uint8_t value) {
-    Wire.beginTransmission(0x28); // BNO055 I2C address
+    Wire.beginTransmission(BNO_ADDRESS); // BNO055 I2C address
     Wire.write(reg);
     Wire.write(value);
     Wire.endTransmission();
@@ -208,6 +209,10 @@ void IMU_BNO055setup()
     //yAccel = axisComponent(bnoOrientation, accel.x(), accel.y(), accel.z(), "Y+");
   
     //trueAngle = magAngle(orientation, mag.x(), mag.y(), mag.z());
+    auto rollPitchYaw = bnoOrientation.quaternionToEuler();
+    xRotation = rollPitchYaw[0];
+    yRotation = rollPitchYaw[2];
+    zRotation = rollPitchYaw[1];
 
     MagX = mag.x();
     MagY = mag.y();

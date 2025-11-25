@@ -26,10 +26,11 @@ void deployChute(){
 void undeployChute(){
     servo4.write(PARACHUTE_DEPLOYED_ANGLE);
 }
-void moveFlaps(int power){
-    servo2.write(angleToBlink(power));
-    servo3.write(angleToBlink(power));
-    // servo4.write(angleToBlink(power));  
+void moveFlaps(int power1, int power2, int power3, int power4){
+    servo1.write(66+power1);  
+    servo2.write(81+power2);//good
+    servo3.write(72+power3);//good
+    servo4.write(70+power4);//good
 }
 void servoSetup(){
     servo1.attach(SERVO1_PIN);
@@ -40,28 +41,28 @@ void servoSetup(){
     Serial.println("Servo Attached");
 
 
-    for (int i = 0; i < 180; i++)
-    {
-      servo2.write(i);
-      servo3.write(i);
-      // servo4.write(i);
+    // for (int i = 0; i < 180; i++)
+    // {
+    //   servo2.write(i);
+    //   servo3.write(i);
+    //   // servo4.write(i);
   
-      delay(10);
-    }
-    for (int i = 180; i > 0; i--)
-    {
-      servo2.write(i);
-      servo3.write(i);
-      // servo4.write(i);
-      delay(10);
-    }
-    servo4.write(PARACHUTE_UNDEPLOYED_ANGLE);//for drag flaps
+    //   delay(10);
+    // }
+    // for (int i = 180; i > 0; i--)
+    // {
+    //   servo2.write(i);
+    //   servo3.write(i);
+    //   // servo4.write(i);
+    //   delay(10);
+    // }
+    // servo4.write(PARACHUTE_UNDEPLOYED_ANGLE);//for drag flaps
 
-    servo2.write(DRAG_FLAPS_UNDEPLOYED_ANGLE);
-    servo3.write(DRAG_FLAPS_UNDEPLOYED_ANGLE);
-    // servo4.write(DRAG_FLAPS_UNDEPLOYED_ANGLE);
+    // servo2.write(DRAG_FLAPS_UNDEPLOYED_ANGLE);
+    // servo3.write(DRAG_FLAPS_UNDEPLOYED_ANGLE);
+    // // servo4.write(DRAG_FLAPS_UNDEPLOYED_ANGLE);
 
-    Serial.println("Servo Test Done");
+    // Serial.println("Servo Test Done");
 
 }
 void openFlaps(){
